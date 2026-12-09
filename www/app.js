@@ -61,7 +61,6 @@
     return null;
   }
   function tripActive() { return !!trip && (trip.status === 'locating' || trip.status === 'monitoring' || trip.status === 'alerting'); }
-  function fmtCoord(s) { return s.lat.toFixed(5) + ', ' + s.lng.toFixed(5); }
   function announce(text) { $('trip-status').textContent = text; }
 
   /* ---------- routing ---------- */
@@ -77,7 +76,7 @@
       if (v === name) tab.setAttribute('aria-current', 'page'); else tab.removeAttribute('aria-current');
     });
     if (name === 'trip') renderTrip();
-    if (name === 'stops') renderStops();
+    if (name === 'stops') { renderStops(); showMap(); }
     if (!firstRoute) $(name + '-title').focus();
     firstRoute = false;
     window.scrollTo(0, 0);
@@ -117,8 +116,7 @@
   function destinationBlock(dest) {
     return h('div', { class: 'destination' },
       h('span', { class: 'label', text: 'Getting off at' }),
-      h('span', { class: 'name', text: dest.name }),
-      h('span', { class: 'coords', text: fmtCoord(dest) })
+      h('span', { class: 'name', text: dest.name })
     );
   }
 
@@ -413,7 +411,7 @@
     if (!state.stops.length) {
       wrap.appendChild(h('div', { class: 'card' },
         h('h3', { text: 'No saved stops yet' }),
-        h('p', { text: 'Add the stop where you get off using the form below.' })
+        h('p', { text: 'Pick the stop where you get off on the map below.' })
       ));
       return;
     }
@@ -424,7 +422,6 @@
       var isCurrent = s.id === state.destinationId;
       ul.appendChild(h('li', { class: 'stop' + (isCurrent ? ' current' : '') },
         h('div', { class: 'name', text: s.name }),
-        h('div', { class: 'coords', text: fmtCoord(s) }),
         h('div', { class: 'actions' },
           h('button', {
             type: 'button', class: 'btn btn-secondary',
@@ -459,38 +456,107 @@
     m.setAttribute('role', isError ? 'alert' : 'status');
   }
 
+  /* ---------- map (OpenStreetMap via Leaflet) ---------- */
+  var DEFAULT_CENTER = [8.2133, 126.3224]; // Bislig City, only used until the map finds the passenger
+  var LOCATE_LABEL = 'Use my current location';
+  var map = null;
+  var marker = null;
+  var picked = null; // { lat, lng } of the pin, or null
+
+  function pinStatus(text) { $('pin-status').textContent = text; }
+
+  function ensureMap() {
+    if (map) return true;
+    var LF = window.L; // Leaflet (this file's own "L" is AutoRingLib)
+    if (!LF || !LF.map) { stopMsg('The map could not load. Close and reopen the app.', true); return false; }
+    var dest = currentStop();
+    map = LF.map('map', { center: dest ? [dest.lat, dest.lng] : DEFAULT_CENTER, zoom: dest ? 16 : 13 });
+    LF.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+    }).addTo(map);
+    map.on('click', function (e) { setPin(e.latlng.lat, e.latlng.lng, false); });
+    if (!dest) locateUser(false); // quietly move the map to the passenger
+    return true;
+  }
+
+  function showMap() {
+    if (!ensureMap()) return;
+    // The map lives in a view that was hidden, so Leaflet must re-measure it.
+    setTimeout(function () { map.invalidateSize(); }, 0);
+  }
+
+  function setPin(lat, lng, recenter) {
+    var LF = window.L;
+    picked = { lat: lat, lng: lng };
+    if (!marker) {
+      var icon = LF.divIcon({ className: 'pin-wrap', html: '<span class="pin"></span>', iconSize: [30, 30], iconAnchor: [15, 30] });
+      marker = LF.marker([lat, lng], { icon: icon, draggable: true, alt: 'Chosen stop' }).addTo(map);
+      marker.on('dragend', function () {
+        var ll = marker.getLatLng();
+        picked = { lat: ll.lat, lng: ll.lng };
+        pinStatus('Pin moved. Name the stop and save it.');
+      });
+    } else {
+      marker.setLatLng([lat, lng]);
+    }
+    if (recenter) map.setView([lat, lng], Math.max(map.getZoom(), 17));
+    pinStatus('Spot chosen. Name the stop and save it.');
+    stopMsg('', false);
+  }
+
+  function clearPin() {
+    picked = null;
+    if (marker) { marker.remove(); marker = null; }
+    pinStatus('No spot chosen yet.');
+  }
+
+  /* dropPin true: the button. dropPin false: quiet move of the map when it first opens. */
+  function locateUser(dropPin) {
+    var btn = $('use-location');
+    if (!('geolocation' in navigator)) {
+      if (dropPin) stopMsg('This device cannot read your location. Tap the map instead.', true);
+      return;
+    }
+    if (dropPin) {
+      btn.disabled = true;
+      btn.textContent = 'Finding your location';
+      stopMsg('', false);
+    }
+    navigator.geolocation.getCurrentPosition(function (p) {
+      if (dropPin) { btn.disabled = false; btn.textContent = LOCATE_LABEL; }
+      if (!map) return;
+      if (dropPin) setPin(p.coords.latitude, p.coords.longitude, true);
+      else if (!picked) map.setView([p.coords.latitude, p.coords.longitude], 16);
+    }, function (err) {
+      if (!dropPin) return;
+      btn.disabled = false; btn.textContent = LOCATE_LABEL;
+      stopMsg(err.code === 1
+        ? 'Location permission is off. Allow it in your phone settings, or tap the map instead.'
+        : 'Could not get your location. Move to an open area and try again, or tap the map instead.', true);
+    }, dropPin
+      ? { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+      : { enableHighAccuracy: false, timeout: 8000, maximumAge: 60000 });
+  }
+
+  $('use-location').addEventListener('click', function () {
+    if (!ensureMap()) return;
+    locateUser(true);
+  });
+
   $('stop-form').addEventListener('submit', function (e) {
     e.preventDefault();
     var name = $('stop-name').value.trim();
-    var c = L.parseCoords($('stop-coords').value);
     if (!name) { stopMsg('Give the stop a name.', true); $('stop-name').focus(); return; }
-    if (!c) { stopMsg('Enter coordinates as two numbers, like latitude, longitude.', true); $('stop-coords').focus(); return; }
+    if (!picked) { stopMsg('Tap the map to choose where you get off.', true); return; }
     var id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 's' + Date.now() + Math.random().toString(16).slice(2);
-    state.stops.push({ id: id, name: name, lat: c.lat, lng: c.lng });
+    state.stops.push({ id: id, name: name, lat: picked.lat, lng: picked.lng });
     if (!state.destinationId) state.destinationId = id;
     save();
     $('stop-form').reset();
+    clearPin();
     stopMsg('Saved ' + name + '.', false);
     renderStops();
-  });
-
-  $('use-location').addEventListener('click', function () {
-    var btn = $('use-location');
-    if (!('geolocation' in navigator)) { stopMsg('This browser cannot read your location.', true); return; }
-    btn.disabled = true;
-    btn.textContent = 'Finding your location';
-    stopMsg('', false);
-    navigator.geolocation.getCurrentPosition(function (p) {
-      btn.disabled = false; btn.textContent = 'Use my current location';
-      $('stop-coords').value = p.coords.latitude.toFixed(6) + ', ' + p.coords.longitude.toFixed(6);
-      stopMsg('Location filled in. Name the stop and save it.', false);
-      $('stop-name').focus();
-    }, function (err) {
-      btn.disabled = false; btn.textContent = 'Use my current location';
-      stopMsg(err.code === 1
-        ? 'Location permission is off. Allow it in your browser settings, or paste the coordinates instead.'
-        : 'Could not get your location. Move to an open area and try again, or paste the coordinates.', true);
-    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
   });
 
   /* ---------- about view ---------- */

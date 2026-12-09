@@ -199,3 +199,11 @@ a.btn { display: inline-flex; align-items: center; justify-content: center; text
   .spinner { animation: none; border-top-color: var(--line); border-right-color: var(--accent); }
   .btn:active { transform: none; }
 }
+
+/* Stop picker map (OpenStreetMap via Leaflet) */
+.label-like { display: block; font-weight: 700; margin-bottom: 6px; }
+.map { position: relative; isolation: isolate; height: min(55vh, 340px); min-height: 240px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--line); }
+.map-btn { margin-top: 4px; width: 100%; }
+.pin-status { margin: 8px 0 0; color: var(--muted); font-size: 0.9375rem; }
+.pin-wrap { background: none; border: 0; }
+.pin { display: block; width: 24px; height: 24px; margin: 3px; background: var(--accent); border: 3px solid #fff; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); box-shadow: 0 1px 4px rgba(0,0,0,.5); }

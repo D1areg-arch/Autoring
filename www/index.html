@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
   <title>AutoRing: bus stop alert</title>
+  <link rel="stylesheet" href="leaflet.css">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -31,16 +32,17 @@
         <h3>Add a stop</h3>
         <div class="field">
           <label for="stop-name">Stop name</label>
-          <input id="stop-name" name="name" type="text" maxlength="60" autocomplete="off" required>
+          <input id="stop-name" name="name" type="text" maxlength="60" autocomplete="off" required aria-describedby="stop-msg">
         </div>
         <div class="field">
-          <label for="stop-coords">Coordinates (latitude, longitude)</label>
-          <input id="stop-coords" name="coords" type="text" inputmode="decimal" autocomplete="off" required aria-describedby="coords-hint stop-msg">
-          <p id="coords-hint" class="hint">Stand at the stop and use your location, or paste two numbers. In Google Maps, press and hold a spot, then copy the numbers shown.</p>
+          <span class="label-like" id="map-label">Choose the stop on the map</span>
+          <div id="map" class="map" role="application" aria-labelledby="map-label"></div>
+          <p class="hint">Tap the map to drop the pin where you get off. You can drag the pin to adjust it.</p>
+          <button type="button" id="use-location" class="btn btn-secondary map-btn">Use my current location</button>
+          <p id="pin-status" class="pin-status" role="status">No spot chosen yet.</p>
         </div>
         <p id="stop-msg" class="msg" role="status"></p>
         <div class="row">
-          <button type="button" id="use-location" class="btn btn-secondary">Use my current location</button>
           <button type="submit" class="btn btn-primary">Save this stop</button>
         </div>
       </form>
@@ -49,35 +51,11 @@
     <!-- ABOUT -->
     <section id="view-about" class="view" aria-labelledby="about-title" hidden>
       <h2 id="about-title" tabindex="-1">About this build</h2>
-      <p>This is a working prototype of the AutoRing capstone proposal (Andres Soriano Colleges of Bislig). About half of the planned functions work. The rest are listed below so nothing here pretends to work when it does not.</p>
-
-      <div class="card">
-        <h3>Works now</h3>
-        <ul class="plain">
-          <li>Saving stops and choosing a destination</li>
-          <li>Live location while this page stays open</li>
-          <li>Distance to the destination (Haversine formula)</li>
-          <li>A configurable alert radius</li>
-          <li>A persistent alarm with sound, vibration and a full-screen message, until you dismiss it</li>
-          <li>A simulated ride for testing without a bus</li>
-        </ul>
-      </div>
-
-      <div class="card">
-        <h3>Not built yet</h3>
-        <ul class="plain">
-          <li>Destination search and map pin selection</li>
-          <li>Alerts with the screen off (needs an Android foreground service)</li>
-          <li>Adaptive location polling to save battery</li>
-          <li>Offline map caching</li>
-          <li>Trip history</li>
-        </ul>
-        <p class="hint">Because it runs in the browser, keep this page open and the screen on during a trip. A native Android build removes that limit.</p>
-      </div>
+      <p>This is a working prototype of the AutoRing capstone proposal (Andres Soriano Colleges of Bislig).</p>
 
       <div class="card">
         <h3>Privacy</h3>
-        <p>Your location and saved stops stay on this device. Nothing is sent to a server, and there is no account or tracking.</p>
+        <p>Your location and saved stops stay on this device. There is no account and no tracking. The map pictures are loaded from OpenStreetMap, so the map needs an internet connection. OpenStreetMap can see which part of the map you are viewing, but not your saved stops.</p>
         <button type="button" id="wipe" class="btn btn-danger">Delete all saved data</button>
         <p id="wipe-msg" class="msg" role="status"></p>
       </div>
@@ -100,6 +78,7 @@
   </nav>
 
   <script src="lib.js"></script>
+  <script src="leaflet.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
