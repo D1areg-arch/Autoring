@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>AutoRing: bus stop alert</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <h1 class="wordmark">AutoRing</h1>
+    <p class="tagline">Rides the bus with you and rings before your stop.</p>
+  </header>
+
+  <main id="main">
+    <!-- TRIP -->
+    <section id="view-trip" class="view" aria-labelledby="trip-title" hidden>
+      <h2 id="trip-title" tabindex="-1">Trip</h2>
+      <p id="trip-status" class="sr-only" role="status"></p>
+      <div id="trip-body"></div>
+    </section>
+
+    <!-- STOPS -->
+    <section id="view-stops" class="view" aria-labelledby="stops-title" hidden>
+      <h2 id="stops-title" tabindex="-1">Stops</h2>
+
+      <div id="stops-list-wrap"></div>
+
+      <form id="stop-form" class="card" novalidate>
+        <h3>Add a stop</h3>
+        <div class="field">
+          <label for="stop-name">Stop name</label>
+          <input id="stop-name" name="name" type="text" maxlength="60" autocomplete="off" required>
+        </div>
+        <div class="field">
+          <label for="stop-coords">Coordinates (latitude, longitude)</label>
+          <input id="stop-coords" name="coords" type="text" inputmode="decimal" autocomplete="off" required aria-describedby="coords-hint stop-msg">
+          <p id="coords-hint" class="hint">Stand at the stop and use your location, or paste two numbers. In Google Maps, press and hold a spot, then copy the numbers shown.</p>
+        </div>
+        <p id="stop-msg" class="msg" role="status"></p>
+        <div class="row">
+          <button type="button" id="use-location" class="btn btn-secondary">Use my current location</button>
+          <button type="submit" class="btn btn-primary">Save this stop</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- ABOUT -->
+    <section id="view-about" class="view" aria-labelledby="about-title" hidden>
+      <h2 id="about-title" tabindex="-1">About this build</h2>
+      <p>This is a working prototype of the AutoRing capstone proposal (Andres Soriano Colleges of Bislig). About half of the planned functions work. The rest are listed below so nothing here pretends to work when it does not.</p>
+
+      <div class="card">
+        <h3>Works now</h3>
+        <ul class="plain">
+          <li>Saving stops and choosing a destination</li>
+          <li>Live location while this page stays open</li>
+          <li>Distance to the destination (Haversine formula)</li>
+          <li>A configurable alert radius</li>
+          <li>A persistent alarm with sound, vibration and a full-screen message, until you dismiss it</li>
+          <li>A simulated ride for testing without a bus</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h3>Not built yet</h3>
+        <ul class="plain">
+          <li>Destination search and map pin selection</li>
+          <li>Alerts with the screen off (needs an Android foreground service)</li>
+          <li>Adaptive location polling to save battery</li>
+          <li>Offline map caching</li>
+          <li>Trip history</li>
+        </ul>
+        <p class="hint">Because it runs in the browser, keep this page open and the screen on during a trip. A native Android build removes that limit.</p>
+      </div>
+
+      <div class="card">
+        <h3>Privacy</h3>
+        <p>Your location and saved stops stay on this device. Nothing is sent to a server, and there is no account or tracking.</p>
+        <button type="button" id="wipe" class="btn btn-danger">Delete all saved data</button>
+        <p id="wipe-msg" class="msg" role="status"></p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Full-screen alarm -->
+  <div id="alarm" class="alarm" role="alertdialog" aria-modal="true" aria-labelledby="alarm-title" aria-describedby="alarm-desc" hidden>
+    <div class="alarm-inner">
+      <h2 id="alarm-title">Your stop is close</h2>
+      <p id="alarm-desc" class="alarm-desc"></p>
+      <button type="button" id="alarm-dismiss" class="btn btn-alarm">Dismiss alert</button>
+    </div>
+  </div>
+
+  <nav class="tabbar" aria-label="Main">
+    <a href="#trip" data-tab="trip">Trip</a>
+    <a href="#stops" data-tab="stops">Stops</a>
+    <a href="#about" data-tab="about">About</a>
+  </nav>
+
+  <script src="lib.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
